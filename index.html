@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root{color-scheme:light;--blue:#244a98;--ink:#142342;--muted:#52627b;--line:#dce5f3;--soft:#eef3fb;--paper:#fff}
+    *,*::before,*::after{box-sizing:border-box}
+    body{margin:0;background:#f5f7fb;color:var(--ink);font:16px/1.45 "Avenir Next",system-ui,sans-serif}
+    main{max-width:1020px;margin:auto;padding:42px 24px 60px}
+    header{margin-bottom:28px}
+    header p{color:var(--blue);font-size:.9rem;font-weight:750;letter-spacing:.07em;margin:0 0 7px}
+    h1{font-size:clamp(2rem,6vw,3.65rem);line-height:1.05;letter-spacing:-.045em;margin:0}
+    h2{font-size:1.2rem;margin:0 0 16px}
+    section{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:22px;margin-bottom:16px;box-shadow:0 3px 15px #24395907}
+    form,.grid{display:grid;gap:14px}
+    .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .drop-zone{background:var(--soft);padding:12px;border:1px dashed #aebed9;border-radius:12px}
+    .drop-zone.is-over{background:#dce9ff;border-color:var(--blue);outline:2px solid var(--blue);outline-offset:1px}
+    .drop-zone small{font-size:.85rem;color:var(--muted);font-weight:500}
+    .drop-zone small.error{color:#982d25}
+    label{display:grid;gap:6px;font-size:.92rem;font-weight:680;min-width:0}
+    input,textarea{width:100%;color:var(--ink);font:inherit;font-weight:500;background:white;border:1px solid #b9c9e0;border-radius:9px;padding:9px}
+    textarea{resize:vertical}
+    .access-card{max-width:425px;margin:32px auto}
+    .app-toolbar{display:flex;justify-content:flex-end;margin-bottom:14px}
+    input[type=file]{font-size:.82rem;border:0;padding:0;background:none}
+    input::file-selector-button{background:var(--paper);color:var(--blue);border:1px solid var(--line);font:inherit;padding:5px 7px;border-radius:7px;margin-right:6px}
+    button,a.download{font:inherit;font-weight:700;padding:10px 15px;border-radius:9px;cursor:pointer;border:1px solid var(--blue);background:var(--blue);color:white;text-decoration:none;width:max-content;max-width:100%}
+    button.secondary{background:white;color:var(--blue)}
+    button:disabled{opacity:.55;cursor:wait}
+    :focus-visible{outline:3px solid #6189e2;outline-offset:3px}
+    .actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+    .status{min-height:1.45em;color:var(--muted);margin:0;white-space:pre-wrap}
+    .status.error{color:#982d25}
+    .note{color:var(--muted);font-size:.9rem;margin:0}
+    .table-preview{overflow:auto;margin-bottom:14px}
+    .table-preview img{display:block;max-width:100%;height:auto}
+    [hidden]{display:none!important}
+    @media(max-width:720px){main{padding:28px 14px}section{padding:15px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.files{grid-template-columns:1fr}.table-preview img{max-width:none;width:790px}}
+  </style>
+</head>
+<body>
+<main>
+  <header><p>FREIGHT OPERATIONS</p><h1>Inalca Weekly</h1></header>
+  <section class="access-card" id="access">
+    <h2>Enter your password</h2>
+    <form id="sign-in">
+      <label>Access password<input type="password" id="access-password" inputmode="numeric" autocomplete="current-password" required></label>
+      <button type="submit">Sign in</button>
+      <p id="access-message" class="status" role="status" aria-live="polite"></p>
+    </form>
+  </section>
+  <div id="app-workspace" hidden>
+    <div class="app-toolbar"><button id="sign-out" class="secondary" type="button">Sign out</button></div>
+  <section>
+    <h2>Upload weekly documents</h2>
+    <form id="documents">
+      <div class="grid files">
+        <label class="drop-zone" data-drop-zone>
+          <span>Inalca invoice</span>
+          <input type="file" id="inalca" accept="application/pdf,.pdf" required aria-describedby="inalca-drop">
+          <small id="inalca-drop" role="status">Drop a PDF here</small>
+        </label>
+        <label class="drop-zone" data-drop-zone>
+          <span>Roland invoice</span>
+          <input type="file" id="roland" accept="application/pdf,.pdf" required aria-describedby="roland-drop">
+          <small id="roland-drop" role="status">Drop a PDF here</small>
+        </label>
+        <label class="drop-zone" data-drop-zone>
+          <span>AWB</span>
+          <input type="file" id="awb" accept="application/pdf,.pdf" required aria-describedby="awb-drop">
+          <small id="awb-drop" role="status">Drop a PDF here</small>
+        </label>
+      </div>
+      <div class="actions"><button id="read" type="submit">Read documents</button></div>
+    </form>
+  </section>
+  <section>
+    <h2>Weekly figures</h2>
+    <form id="details">
+      <div class="grid">
+        <label>Week<input id="week" name="week" type="number" min="1" max="53" required></label>
+        <label>Inalca invoice date<input name="date" type="date" required></label>
+        <label>Book rate (optional)<input name="rate" type="number" step="any" min="0.00001" placeholder="Enter when available"></label>
+        <label>Inalca invoice number<input name="inalcaId" pattern="[0-9]{8}" required></label>
+        <label>Inalca invoice total (EUR)<input name="inalcaTotal" type="number" min="0" step="0.01" required></label>
+        <label>Inalca Freight EUR<input name="inalcaFreight" type="number" min="0" step="0.01" required></label>
+        <label>Inalca Handling EUR<input name="handling" type="number" min="0" step="0.01" required></label>
+        <label>Roland invoice number<input name="rolandId" pattern="FA[0-9]{7,12}" required></label>
+        <label>Roland invoice date<input name="rolandDate" type="date"></label>
+        <label>Roland invoice total (EUR)<input name="rolandTotal" type="number" min="0" step="0.01" required></label>
+        <label>Roland Delanchy EUR<input name="rolandFreight" type="number" min="0" step="0.01" required></label>
+        <label>AWB Gross Weight kg<input name="weight" type="number" min="0.001" step="any" required></label>
+      </div>
+      <p class="note">Check the totals and AWB gross weight before saving. You can add the book rate later.</p>
+      <div class="actions">
+        <button type="submit">Save to Google Sheet</button>
+        <button id="load" type="button" class="secondary">Open saved week</button>
+        </div>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+    </form>
+  </section>
+  <section id="result" hidden>
+    <h2 id="snapshot-title">Weekly cost table</h2>
+    <div class="table-preview"><img id="preview" alt="Weekly cost table" hidden></div>
+    <div class="actions">
+      <button id="copy-request" type="button" hidden>Copy image + request</button>
+      <button id="copy-text" type="button" class="secondary" hidden>Copy message</button>
+      <button id="copy-image" type="button" class="secondary" hidden>Copy image</button>
+      <a class="download" id="download" download hidden>Download PNG</a>
+      <button id="refresh" type="button" class="secondary">Refresh image</button>
+    </div>
+    <p id="copy-status" class="note" role="status"></p>
+    <p id="snapshot-error" class="status error" hidden></p>
+  </section>
+  <section id="book-rate" hidden>
+    <h2>Book rate</h2>
+    <form id="rate-reply">
+      <div class="grid">
+        <label class="drop-zone" data-drop-zone>
+          <span>Reply screenshot or PDF</span>
+          <input type="file" id="rate-file" accept="image/png,image/jpeg,image/webp,application/pdf,.pdf" aria-describedby="rate-file-drop">
+          <small id="rate-file-drop" role="status">Drop an image or PDF here</small>
+        </label>
+        <label>Or paste the reply<textarea id="rate-text" rows="2" placeholder="Paste the reply here"></textarea></label>
+        <label>Confirmed rate (MYR per EUR)<input id="confirmed-rate" type="number" step="any" min="0.00001"></label>
+      </div>
+      <div class="actions">
+        <button id="read-rate" type="button" class="secondary">Read book rate</button>
+        <button type="submit">Apply rate &amp; recalculate</button>
+      </div>
+      <p id="rate-status" class="status" role="status" aria-live="polite"></p>
+    </form>
+  </section>
+  </div>
+</main>
+<script type="module">
+
+  function validateDrop(file, acceptsImages) {
+    const isPdf = file.type === 'application/pdf' || (!file.type && /\.pdf$/i.test(file.name));
+    const isImage = /^(image\/(png|jpeg|webp))$/.test(file.type);
+    if (!isPdf && !(acceptsImages && isImage)) return acceptsImages ? 'Drop a PNG, JPEG, WebP, or PDF.' : 'Drop a PDF file.';
+    if (file.size > (isPdf ? 20 : 12) * 1024 * 1024) return isPdf ? 'Choose a PDF under 20 MB.' : 'Choose an image under 12 MB.';
+    return '';
+  }
+  const isFileDrag = event => Array.from(event.dataTransfer?.types ?? []).includes('Files');
+  document.addEventListener('dragover', event => {
+    if (isFileDrag(event)) event.preventDefault();
+  });
+  document.addEventListener('drop', event => {
+    if (isFileDrag(event)) event.preventDefault();
+  });
+  for (const zone of document.querySelectorAll('[data-drop-zone]')) {
+    const input = zone.querySelector('input');
+    const feedback = zone.querySelector('small');
+    const hint = feedback.textContent;
+    const report = (message, error = false) => {
+      feedback.textContent = message || hint;
+      feedback.classList.toggle('error', error);
+    };
+    zone.addEventListener('dragover', event => {
+      if (!isFileDrag(event)) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'copy';
+      zone.classList.add('is-over');
+    });
+    zone.addEventListener('dragleave', event => {
+      if (!event.relatedTarget || !zone.contains(event.relatedTarget)) zone.classList.remove('is-over');
+    });
+    zone.addEventListener('drop', event => {
+      zone.classList.remove('is-over');
+      if (!isFileDrag(event)) return;
+      event.preventDefault();
+      const {files} = event.dataTransfer;
+      if (files.length !== 1) return report('Drop one file into this box.', true);
+      const error = validateDrop(files[0], input.id === 'rate-file');
+      if (error) return report(error, true);
+      try {
+        input.files = files;
+        if (!input.files.length) throw new Error('File assignment failed');
+        input.dispatchEvent(new Event('change', {bubbles:true}));
+      } catch {
+        report('This browser could not attach the dropped file. Choose it using the file button.', true);
+      }
+    });
+    input.addEventListener('change', () => report(input.files[0] ? 'Ready to read.' : ''));
+    input.form.addEventListener('reset', () => report(''));
+  }
+
+  const moduleUrl = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
+  const fields = document.getElementById('details');
+  const status = document.getElementById('status');
+  const result = document.getElementById('result');
+  const ratePanel = document.getElementById('book-rate');
+  const rateReply = document.getElementById('rate-reply');
+  const copyStatus = document.getElementById('copy-status');
+  const confirmedRate = document.getElementById('confirmed-rate');
+  const copyButtons = ['copy-request', 'copy-text', 'copy-image'].map(id => document.getElementById(id));
+  const snapshotError = document.getElementById('snapshot-error');
+  const preview = document.getElementById('preview');
+  const download = document.getElementById('download');
+  let pdfLibrary;
+  let current = null;
+  let busy = false;
+  let previousUrl;
+  let tablePng;
+  let tableDataUrl;
+  function pdfJs() {
+    pdfLibrary ||= import(moduleUrl + 'pdf.min.mjs').then(api => {
+      api.GlobalWorkerOptions.workerSrc = moduleUrl + 'pdf.worker.min.mjs';
+      return api;
+    }).catch(error => { pdfLibrary = null; throw error; });
+    return deadline(pdfLibrary);
+  }
+  const accessPanel = document.getElementById('access');
+  const workspace = document.getElementById('app-workspace');
+  const accessMessage = document.getElementById('access-message');
+  const endpoint = "https://script.google.com/macros/s/AKfycbyAo0cRxDSbxPZweeLWyounRKNnhfqUE6crgEoWxc8WlBdwGDuubxBXIiQ_JPacxhnF5g/exec";
+  const invitationKey = new URLSearchParams(location.hash.slice(1)).get('k') || '';
+  const sessionKey = 'inalca-weekly-pages-session';
+  let accessToken = '';
+
+  async function rawServer(name, ...args) {
+    let payload;
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+        headers: {'Content-Type': 'text/plain;charset=UTF-8'},
+        body: JSON.stringify({name, args})
+      });
+      if (!response.ok) throw new Error('Server unavailable');
+      payload = await response.json();
+    } catch {
+      throw new Error('Unable to reach the freight service. Please try again.');
+    }
+    if (!payload.ok) throw new Error(payload.error || 'The request could not be completed.');
+    return payload.value;
+  }
+  function showLogin(message = '') {
+    accessToken = '';
+    try { sessionStorage.removeItem(sessionKey); } catch {}
+    workspace.hidden = true;
+    accessPanel.hidden = false;
+    accessMessage.textContent = message;
+    current = null;
+    tablePng = tableDataUrl = null;
+    if (previousUrl) { URL.revokeObjectURL(previousUrl); previousUrl = null; }
+    preview.removeAttribute('src');
+    download.removeAttribute('href');
+    result.hidden = true;
+    ratePanel.hidden = true;
+    fields.reset();
+    rateReply.reset();
+    document.getElementById('documents').reset();
+  }
+  function showWorkspace(token) {
+    accessToken = token;
+    try { sessionStorage.setItem(sessionKey, token); } catch {}
+    accessPanel.hidden = true;
+    workspace.hidden = false;
+  }
+  function server(name, ...args) {
+    return rawServer(name, ...args, accessToken).catch(error => {
+      if (error.message?.includes('Session expired.')) showLogin('Your session expired. Please sign in again.');
+      throw error;
+    });
+  }
+  document.getElementById('sign-in').addEventListener('submit', event => {
+    event.preventDefault();
+    run('Signing in…', async () => {
+      if (!invitationKey) throw new Error('Open Inalca Weekly using your invitation link.');
+      const password = document.getElementById('access-password');
+      const value = password.value;
+      password.value = '';
+      showWorkspace(await rawServer('signIn', value, invitationKey));
+    }, accessMessage);
+  });
+  document.getElementById('sign-out').addEventListener('click', () => run('Signing out…', async () => {
+    try { await rawServer('signOut', accessToken); }
+    finally { showLogin(); }
+  }));
+  function message(text, error = false) {
+    status.textContent = text;
+    status.classList.toggle('error', error);
+  }
+  function setFields(data) {
+    for (const [name, value] of Object.entries(data)) {
+      const field = fields.elements.namedItem(name);
+      if (field) field.value = value ?? '';
+    }
+  }
+  function keys() {
+    const date = fields.elements.namedItem('date');
+    const week = fields.elements.namedItem('week');
+    if (!date.reportValidity() || !week.reportValidity()) throw new Error('Enter the invoice date and week.');
+    return [date.value, Number(week.value)];
+  }
+  async function run(label, action, statusBox = status) {
+    if (busy) return;
+    busy = true;
+    const buttons = [...document.querySelectorAll('button')];
+    buttons.forEach(button => button.disabled = true);
+    statusBox.textContent = label;
+    statusBox.classList.remove('error');
+    try { await action(); } catch (error) {
+      statusBox.textContent = error.message || String(error);
+      statusBox.classList.add('error');
+    }
+    finally { busy = false; buttons.forEach(button => button.disabled = false); }
+  }
+  async function openPdf(bytes) {
+    const pdf = await pdfJs();
+    return deadline(pdf.getDocument({data:bytes,isEvalSupported:false}).promise);
+  }
+  function deadline(promise, ms = 20000) {
+    let timer;
+    return Promise.race([promise, new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error('The PDF took too long to load. Try again or enter the figures manually.')), ms);
+    })]).finally(() => clearTimeout(timer));
+  }
+  function lines(data) {
+    const rows = [];
+    for (const item of data.items.filter(item => item.str?.trim()).sort((a,b) => b.transform[5]-a.transform[5])) {
+      const y = item.transform[5];
+      const previous = rows[rows.length - 1];
+      if (previous && Math.abs(previous.y - y) < 2.8) previous.items.push(item);
+      else rows.push({y,items:[item]});
+    }
+    return rows.map(row => row.items.sort((a,b) => a.transform[4]-b.transform[4]).map(x => x.str.trim()).join(' ')).join('\n');
+  }
+  async function scan(file, mode) {
+    if (!file || file.size > 20 * 1024 * 1024) throw new Error('Choose a PDF smaller than 20 MB.');
+    const pdf = await openPdf(new Uint8Array(await file.arrayBuffer()));
+    try {
+      if (pdf.numPages > 35) throw new Error('Each PDF can have up to 35 pages.');
+      const texts = [];
+      const limit = mode ? Math.min(pdf.numPages, 2) : pdf.numPages;
+      for (let i = 1; i <= limit; i++) texts.push(lines(await (await pdf.getPage(i)).getTextContent()));
+      const output = {text:texts.join('\n')};
+      if ((mode === 'awb' && !/gross\s+weight.{0,20}\d/i.test(output.text)) || (mode === 'rate' && !/\brate\b[^\d]*\d/i.test(output.text))) {
+        const page = await pdf.getPage(1);
+        const canvas = await paint(page, 2);
+        output.image = canvas.toDataURL('image/jpeg', .78).split(',')[1];
+      }
+      return output;
+    } finally { void pdf.destroy().catch(() => {}); }
+  }
+  async function paint(page, scale) {
+    const viewport = page.getViewport({scale});
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
+    await page.render({canvasContext:canvas.getContext('2d'),viewport,background:'white'}).promise;
+    return canvas;
+  }
+  function paintGrid(grid) {
+    const positions = sizes => sizes.reduce((points, size) => [...points, points.at(-1) + size], [0]);
+    const x = positions(grid.widths), y = positions(grid.heights);
+    const canvas = document.createElement('canvas');
+    canvas.width = (x.at(-1) + 2) * 2;
+    canvas.height = (y.at(-1) + 2) * 2;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(2, 2);
+    ctx.translate(1, 1);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(-1,-1,x.at(-1)+2,y.at(-1)+2);
+    for (let row=0; row<grid.values.length; row++) {
+      for (let col=0; col<grid.values[row].length; col++) {
+        const merge = grid.merges.find(m => row>=m.row && row<m.row+m.rows && col>=m.col && col<m.col+m.cols);
+        if (merge && (row!==merge.row || col!==merge.col)) continue;
+        const w=x[col+(merge?.cols||1)]-x[col], h=y[row+(merge?.rows||1)]-y[row];
+        ctx.fillStyle=grid.fills[row][col];
+        ctx.fillRect(x[col],y[row],w,h);
+        ctx.strokeStyle='#c9c9c9';
+        ctx.lineWidth=.5;
+        ctx.strokeRect(x[col],y[row],w,h);
+        const text=grid.values[row][col];
+        if(!text) continue;
+        const align=grid.align[row][col];
+        ctx.textAlign=align==='center' ? 'center' : align==='right' || (align!=='left'&&grid.numeric[row][col]) ? 'right' : 'left';
+        const px=x[col]+(ctx.textAlign==='center'?w/2:ctx.textAlign==='right'?w-4:4);
+        ctx.save();
+        ctx.beginPath();
+        const span=col===0 && text.includes('ADMIN CHARGE') ? w+grid.widths[1] : w;
+        ctx.rect(x[col],y[row],span,h);
+        ctx.clip();
+        ctx.font=grid.weights[row][col]+' '+(grid.sizes[row][col]*4/3)+'px '+JSON.stringify(grid.families[row][col])+', sans-serif';
+        ctx.fillStyle=grid.colors[row][col];
+        ctx.textBaseline='middle';
+        const accounting=text.match(/^(RM|€)\s+(.*)$/);
+        if(accounting && ctx.textAlign==='right' && grid.formats[row][col].includes('*')) {
+          ctx.fillText(accounting[2],px,y[row]+h/2);
+          ctx.textAlign='left';
+          ctx.fillText(accounting[1],x[col]+4,y[row]+h/2);
+        } else ctx.fillText(text,px,y[row]+h/2);
+        ctx.restore();
+      }
+    }
+    ctx.strokeStyle='#191919';
+    ctx.lineWidth=2;
+    ctx.beginPath();
+    ctx.moveTo(x.at(-1),0);
+    ctx.lineTo(x.at(-1),y.at(-1));
+    ctx.stroke();
+    return canvas;
+  }
+  async function show(snapshot) {
+    current = {...snapshot.location, copyMessage: snapshot.copyMessage};
+    result.hidden = false;
+    ratePanel.hidden = false;
+    tablePng = tableDataUrl = null;
+    copyButtons.forEach(button => button.hidden = true);
+    copyStatus.textContent = '';
+    confirmedRate.value = fields.elements.namedItem('rate').value;
+    preview.hidden = download.hidden = true;
+    snapshotError.hidden = true;
+    document.getElementById('snapshot-title').textContent = 'WK' + String(current.week).padStart(2,'0') + ' cost table';
+    try {
+      if (!snapshot.grid) throw new Error('The image could not be generated. Try Refresh image.');
+      const canvas = paintGrid(snapshot.grid);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve,'image/png'));
+      if (!blob) throw new Error('The image could not be generated. Try again.');
+      if (previousUrl) URL.revokeObjectURL(previousUrl);
+      previousUrl = URL.createObjectURL(blob);
+      preview.src = download.href = previousUrl;
+      download.download = 'WK' + String(current.week).padStart(2,'0') + '-' + current.date + '.png';
+      tablePng = blob;
+      tableDataUrl = canvas.toDataURL('image/png');
+      const hasTotal = Boolean(current.copyMessage);
+      copyButtons[0].hidden = copyButtons[1].hidden = !hasTotal;
+      copyButtons[2].hidden = false;
+      if (!hasTotal) copyStatus.textContent = 'The saved week is missing its EUR total.';
+      preview.hidden = download.hidden = false;
+    } catch (error) {
+      snapshotError.textContent = error.message || 'The image could not be loaded.';
+      snapshotError.hidden = false;
+    }
+  }
+  document.getElementById('documents').addEventListener('submit', event => {
+    event.preventDefault();
+    run('Reading the invoices and AWB…', async () => {
+      const reads = await Promise.allSettled(['inalca','roland','awb'].map((id) => scan(document.getElementById(id).files[0], id === 'awb' ? 'awb' : null)));
+      const payload = Object.fromEntries(['inalca','roland','awb'].map((id,i) => [id, reads[i].status === 'fulfilled' ? reads[i].value : {text:''}]));
+      const data = await server('readDocuments', payload);
+      fields.reset();
+      setFields(data.fields);
+      ratePanel.hidden = true;
+      rateReply.reset();
+      document.getElementById('rate-status').textContent = '';
+      result.hidden = true;
+      current = null;
+      message(data.warnings.length ? data.warnings.join('\n') : 'Documents read. Check the figures before saving.', !!data.warnings.length);
+    });
+  });
+  fields.addEventListener('submit', event => {
+    event.preventDefault();
+    run('Saving to Google Sheet…', async () => {
+      const response = await server('saveWeek', Object.fromEntries(new FormData(fields)));
+      message('Saved to ' + response.location.title + ' · WK' + response.location.week + '.');
+      await show(response);
+    });
+  });
+  document.getElementById('load').addEventListener('click', () => run('Opening the saved week…', async () => {
+    const [date, week] = keys();
+    const loaded = await server('loadWeek',date,week);
+    setFields(loaded.fields);
+    message('Opened WK' + week + '.');
+    await show(await server('getSnapshot',date,week));
+  }));
+  function copyPlainText(text) {
+    const input = document.createElement('textarea');
+    input.value = text;
+    input.style.cssText = 'position:fixed;left:-9999px;';
+    document.body.append(input);
+    try {
+      input.select();
+      return document.execCommand('copy');
+    } finally { input.remove(); }
+  }
+  copyButtons[0].addEventListener('click', async () => {
+    if (!current || !current.copyMessage || !tablePng) return;
+    const text = current.copyMessage;
+    const html = '<p>' + text + '</p><p><img src="' + tableDataUrl + '" alt="Weekly cost table"></p>';
+    try {
+      await navigator.clipboard.write([new ClipboardItem({
+        'text/html': new Blob([html], {type:'text/html'}),
+        'image/png': tablePng,
+        'text/plain': new Blob([text], {type:'text/plain'})
+      })]);
+      copyStatus.textContent = 'Copied. If your messaging app pastes only one part, use Copy message and Copy image separately.';
+    } catch {
+      const richCopy = event => {
+        event.preventDefault();
+        event.clipboardData.setData('text/html', html);
+        event.clipboardData.setData('text/plain', text);
+      };
+      document.addEventListener('copy', richCopy);
+      try {
+        if (document.execCommand('copy')) {
+          copyStatus.textContent = 'Copied. If your messaging app pastes only one part, use the separate buttons.';
+          return;
+        }
+      } catch {
+        // The separate copy and download controls remain available.
+      } finally {
+        document.removeEventListener('copy', richCopy);
+      }
+      copyStatus.textContent = 'Combined copy is unavailable in this browser. Use Copy message and Copy image, or download the PNG.';
+    }
+  });
+  copyButtons[1].addEventListener('click', async () => {
+    if (!current || !current.copyMessage) return;
+    const text = current.copyMessage;
+    try {
+      if (!copyPlainText(text)) await navigator.clipboard.writeText(text);
+      copyStatus.textContent = 'Message copied.';
+    } catch {
+      copyStatus.textContent = text;
+    }
+  });
+  copyButtons[2].addEventListener('click', async () => {
+    if (!tablePng) return;
+    try {
+      await navigator.clipboard.write([new ClipboardItem({'image/png': tablePng})]);
+      copyStatus.textContent = 'Image copied.';
+    } catch {
+      copyStatus.textContent = 'Image copy is unavailable in this browser. Use Download PNG.';
+    }
+  });
+  async function imageForOcr(file) {
+    if (!/^(image\/(png|jpeg|webp))$/.test(file.type) || file.size > 12 * 1024 * 1024) {
+      throw new Error('Choose a PNG, JPEG or WebP image under 12 MB, or a PDF.');
+    }
+    const url = URL.createObjectURL(file);
+    try {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      const scale = Math.min(1, 1750 / Math.max(image.naturalWidth, image.naturalHeight));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = 'white';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL('image/jpeg', .85).split(',')[1];
+    } finally { URL.revokeObjectURL(url); }
+  }
+  const rateStatus = document.getElementById('rate-status');
+  document.getElementById('read-rate').addEventListener('click', () => run('Reading the book rate…', async () => {
+    const reply = document.getElementById('rate-text').value.trim();
+    const file = document.getElementById('rate-file').files[0];
+    if (!reply && !file) throw new Error('Upload a reply screenshot or PDF, or paste the reply.');
+    const payload = file
+      ? (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)
+        ? await scan(file, 'rate')
+        : {text:'', image:await imageForOcr(file)})
+      : {text:''};
+    payload.text = [reply, payload.text].filter(Boolean).join('\n');
+    const response = await server('readDocuments',{bookRate:payload});
+    if (!Number.isFinite(response?.rate)) throw new Error('The rate could not be read. Refresh the page and try again.');
+    confirmedRate.value = response.rate;
+    rateStatus.textContent = 'Rate found. Check the value and click Apply rate & recalculate.';
+  }, rateStatus));
+  rateReply.addEventListener('submit', event => {
+    event.preventDefault();
+    run('Updating the rate and MYR amounts…', async () => {
+      if (!current || !confirmedRate.value || !confirmedRate.reportValidity()) throw new Error('Enter a positive book rate.');
+      const rate = confirmedRate.value;
+      const response = await server('updateRate',current.date,current.week,rate);
+      fields.elements.namedItem('rate').value = rate;
+      await show(response);
+      rateStatus.textContent = 'Book rate applied. The MYR amounts were recalculated in Google Sheet.';
+    }, rateStatus);
+  });
+  document.getElementById('refresh').addEventListener('click', () => run('Refreshing the table image…', async () => {
+    if (!current) return;
+    await show(await server('getSnapshot',current.date,current.week));
+    message('Image refreshed.');
+  }));
+  if (!invitationKey) accessMessage.textContent = 'Open Inalca Weekly using your invitation link.';
+  try {
+    const saved = sessionStorage.getItem(sessionKey);
+    if (saved) rawServer('checkSession', saved).then(valid => {
+      if (valid && !accessToken) showWorkspace(saved);
+    }).catch(() => {});
+  } catch {}
+</script>
+</body>
+</html>
